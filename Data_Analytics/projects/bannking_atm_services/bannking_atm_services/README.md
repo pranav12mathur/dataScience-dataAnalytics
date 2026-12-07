@@ -54,7 +54,7 @@ Ledger tests use SQLite and verify decimal arithmetic, idempotency, insufficient
 
 ## User provisioning
 
-Public self-registration is disabled. Create customer or administrator users through a trusted shell after configuring the backend environment and applying Alembic migrations:
+Public self-registration is disabled. Visitors can use the shared synthetic guest profile for demos; its data is visible to every guest. Create separate customer or administrator users through a trusted shell after configuring the backend environment and applying Alembic migrations:
 
 ```powershell
 cd backend

@@ -4,11 +4,12 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.dependencies import get_current_user
-from app.core.security import create_access_token, new_refresh_token, token_digest, verify_password
+from app.core.security import create_access_token, hash_password, new_refresh_token, token_digest, verify_password
 from app.database.session import get_db
 from app.models import RefreshToken, User
 from app.models.entities import UserRole
@@ -28,6 +29,37 @@ def login(request: Request, body: LoginIn, response: Response, db: Session = Dep
     user = db.scalar(select(User).where(User.email == body.email.lower()))
     if not user or not user.is_active or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    raw_refresh = new_refresh_token()
+    db.add(RefreshToken(user_id=user.id, token_hash=token_digest(raw_refresh), expires_at=datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expire_days)))
+    db.commit()
+    set_refresh_cookie(response, raw_refresh)
+    return AccessTokenOut(access_token=create_access_token(user.id, user.role.value), user=user)
+
+
+@router.post("/guest", response_model=AccessTokenOut)
+@limiter.limit("5/minute")
+def guest(request: Request, response: Response, db: Session = Depends(get_db)):
+    """Open the shared synthetic customer profile for portfolio demonstrations."""
+    email = "guest@northstar.demo"
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        user = User(
+            email=email,
+            full_name="Northstar Guest",
+            password_hash=hash_password(new_refresh_token()),
+            role=UserRole.customer,
+        )
+        db.add(user)
+        try:
+            db.commit()
+            db.refresh(user)
+        except IntegrityError:
+            db.rollback()
+            user = db.scalar(select(User).where(User.email == email))
+            if user is None:
+                raise HTTPException(status_code=503, detail="Guest session is temporarily unavailable")
+    if not user.is_active:
+        raise HTTPException(status_code=503, detail="Guest session is temporarily unavailable")
     raw_refresh = new_refresh_token()
     db.add(RefreshToken(user_id=user.id, token_hash=token_digest(raw_refresh), expires_at=datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expire_days)))
     db.commit()
