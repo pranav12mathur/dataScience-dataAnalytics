@@ -23,7 +23,7 @@ Use Argon2id or bcrypt password hashes; short-lived signed access tokens; opaque
 
 ## API surface (versioned under `/api/v1`)
 
-- `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`; `GET/PATCH /users/me`, `POST /users/me/password`
+- `POST /auth/login`, `/auth/refresh`, `/auth/logout`; `GET/PATCH /users/me`, `POST /users/me/password`. Public self-registration is disabled; create users through a trusted backend shell command.
 - `GET/POST /accounts`, `GET /accounts/{id}` (owner/admin check)
 - `POST /transfers`, `/accounts/{id}/deposits`, `/accounts/{id}/withdrawals`; `GET /transactions` with filters and cursor/page pagination; receipt and CSV export endpoints
 - `GET/POST/DELETE /beneficiaries`; `GET/POST /loans`; `GET/POST /cards`; `GET /notifications`, `PATCH /notifications/{id}`

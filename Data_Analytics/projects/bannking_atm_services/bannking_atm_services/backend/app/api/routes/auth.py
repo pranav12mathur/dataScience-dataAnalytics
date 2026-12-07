@@ -8,11 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.dependencies import get_current_user
-from app.core.security import create_access_token, hash_password, new_refresh_token, token_digest, verify_password
+from app.core.security import create_access_token, new_refresh_token, token_digest, verify_password
 from app.database.session import get_db
 from app.models import RefreshToken, User
 from app.models.entities import UserRole
-from app.schemas.auth import AccessTokenOut, LoginIn, RegisterIn, UserOut
+from app.schemas.auth import AccessTokenOut, LoginIn, UserOut
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 limiter = Limiter(key_func=get_remote_address)
@@ -20,19 +20,6 @@ limiter = Limiter(key_func=get_remote_address)
 
 def set_refresh_cookie(response: Response, token: str):
     response.set_cookie("refresh_token", token, httponly=True, secure=settings.environment == "production", samesite="lax", max_age=settings.refresh_token_expire_days * 86400, path="/api/v1/auth")
-
-
-@router.post("/register", response_model=UserOut, status_code=201)
-@limiter.limit("5/minute")
-def register(request: Request, body: RegisterIn, db: Session = Depends(get_db)):
-    email = body.email.lower()
-    if db.scalar(select(User).where(User.email == email)):
-        raise HTTPException(status_code=409, detail="An account with this email already exists")
-    user = User(email=email, full_name=body.full_name.strip(), password_hash=hash_password(body.password), role=UserRole.customer)
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
 
 
 @router.post("/login", response_model=AccessTokenOut)

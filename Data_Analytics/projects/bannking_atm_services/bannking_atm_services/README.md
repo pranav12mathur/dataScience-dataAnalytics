@@ -52,15 +52,16 @@ npm audit
 
 Ledger tests use SQLite and verify decimal arithmetic, idempotency, insufficient funds, ownership, and currency rejection. They do not prove InnoDB row locking or MySQL behavior; run the integration and concurrent transfer tests against a disposable MySQL 8 instance before production use.
 
-## First administrator
+## User provisioning
 
-Registration always creates a customer. Promote a trusted synthetic account through a controlled database administration session after registration, for example:
+Public self-registration is disabled. Create customer or administrator users through a trusted shell after configuring the backend environment and applying Alembic migrations:
 
-```sql
-UPDATE users SET role = 'administrator' WHERE email = 'admin@example.com';
+```powershell
+cd backend
+.\.venv\Scripts\python -m scripts.create_user
 ```
 
-Do not expose or automate this operation through the public API.
+The script prompts for email, name, role, and a password without echoing the password. Never use a known default password or expose this command through the public API.
 
 ## Environment variables
 

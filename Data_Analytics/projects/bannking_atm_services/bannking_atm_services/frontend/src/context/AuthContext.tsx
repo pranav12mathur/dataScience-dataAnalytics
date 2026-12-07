@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import api, { setAccessToken } from '../services/api'
 
 type User = { id: string; email: string; full_name: string; role: 'customer' | 'administrator' }
-type AuthState = { user: User | null; loading: boolean; login: (email: string, password: string) => Promise<void>; register: (email: string, fullName: string, password: string) => Promise<void>; updateUser: (user: User) => void; logout: () => Promise<void> }
+type AuthState = { user: User | null; loading: boolean; login: (email: string, password: string) => Promise<void>; updateUser: (user: User) => void; logout: () => Promise<void> }
 const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -12,7 +12,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
   const value = useMemo<AuthState>(() => ({ user, loading,
     login: async (email, password) => { const { data } = await api.post('/auth/login', { email, password }); setAccessToken(data.access_token); setUser(data.user) },
-    register: async (email, full_name, password) => { await api.post('/auth/register', { email, full_name, password }); const { data } = await api.post('/auth/login', { email, password }); setAccessToken(data.access_token); setUser(data.user) },
     updateUser: (nextUser) => setUser(nextUser),
     logout: async () => { try { await api.post('/auth/logout') } finally { setAccessToken(null); setUser(null) } },
   }), [user, loading])
